@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using EchoPets.Pet;
 using EchoPets.Events;
+using EchoPets.Inventory;
 using EchoPets.Minigames;
+using EchoPets.Shop;
 using EchoPets.UI;
 
 namespace EchoPets.Core
@@ -30,7 +33,7 @@ namespace EchoPets.Core
 
         [Header("Game Configuration")]
         [Tooltip("Automatically load existing save game on Start if present, otherwise start new game.")]
-        [SerializeField] private bool _autoLoadOnStart = true;
+        [SerializeField] private bool _autoLoadOnStart = false;
 
         [Tooltip("Max offline hours allowed for stat decay calculation.")]
         [SerializeField] private float _maxOfflineHoursCap = 8.0f;
@@ -173,27 +176,69 @@ namespace EchoPets.Core
         /// </summary>
         public void StartNewGame(string petName = "Echo", SpeciesType species = SpeciesType.EchoPet)
         {
+            PetDNA dna = new PetDNA { Species = species };
+            StartNewGame(petName, dna);
+        }
+
+        /// <summary>
+        /// Creates a new save from a hatched egg, replacing any previous session.
+        /// </summary>
+        public void StartNewGame(string petName, PetDNA dna)
+        {
             SaveData newData = new SaveData();
-            newData.petStats.PetName = petName;
-            newData.petDNA.Species = species;
+            newData.petStats.PetName = string.IsNullOrWhiteSpace(petName) ? "Echo" : petName.Trim();
+            newData.petDNA = dna != null ? dna : new PetDNA();
 
-            if (SaveManager.Instance != null)
+            BeginPetSession(newData, provideStarterItems: true, logMessage: $"New game started for pet '{newData.petStats.PetName}' ({newData.petDNA.Species}).");
+        }
+
+        /// <summary>
+        /// Hatches a successor after goodbye: keeps wallet, inventory, room, and meta progress.
+        /// </summary>
+        public void HatchSuccessor(string petName, PetDNA dna)
+        {
+            if (SaveManager.Instance != null && InventoryManager.Instance != null)
             {
-                SaveManager.Instance.CurrentSaveData = newData;
-                SaveManager.Instance.SaveGame(newData);
+                InventoryManager.Instance.SyncToSaveData();
             }
 
-            if (EconomyManager.Instance != null)
+            if (SaveManager.Instance != null && ShopManager.Instance != null)
             {
-                EconomyManager.Instance.CheckDailyReset();
+                ShopManager.Instance.SyncToSaveData();
             }
 
-            OnNewGameStarted?.Invoke();
+            SaveData data = SaveManager.Instance != null ? SaveManager.Instance.CurrentSaveData : null;
+            if (data == null)
+            {
+                StartNewGame(petName, dna);
+                return;
+            }
 
-            ChangeState(GameState.Playing);
-            OnGameStarted?.Invoke();
+            int nextGeneration = data.petStats != null ? data.petStats.Generation + 1 : 1;
+            data.petDNA = dna != null ? dna : PetDNAGenerator.GenerateDNA(EggTheme.Fire);
+            data.petStats = new PetStats();
+            data.petStats.PetName = string.IsNullOrWhiteSpace(petName) ? "Echo" : petName.Trim();
+            data.petStats.Generation = nextGeneration;
+            data.currentState = "Idle";
+            if (data.discoveredFavoriteItemIDs == null)
+            {
+                data.discoveredFavoriteItemIDs = new List<string>();
+            }
+            else
+            {
+                data.discoveredFavoriteItemIDs.Clear();
+            }
 
-            Debug.Log($"[GameManager] New game started for pet '{petName}' ({species}).");
+            BeginPetSession(data, provideStarterItems: false, logMessage: $"Successor hatched: '{data.petStats.PetName}' gen {nextGeneration}.");
+        }
+
+        /// <summary>
+        /// Saves and moves to the goodbye overlay after a pet dies.
+        /// </summary>
+        public void HandlePetPassed()
+        {
+            SaveCurrentSession();
+            ChangeState(GameState.GameOver);
         }
 
         /// <summary>
@@ -223,6 +268,7 @@ namespace EchoPets.Core
 
             ChangeState(GameState.Playing);
             OnGameStarted?.Invoke();
+            UIManager.Instance?.CloseWindow(UIWindowId.MainMenu);
 
             Debug.Log($"[GameManager] Existing game loaded successfully. Offline time processed: {offlineSeconds / 3600f:F2} hrs.");
         }
@@ -364,6 +410,26 @@ namespace EchoPets.Core
                 minigameObj.AddComponent<MinigameManager>();
             }
 
+            ItemDatabase.EnsureInstance();
+
+            if (InventoryManager.Instance == null)
+            {
+                GameObject inventoryObj = new GameObject("InventoryManager");
+                inventoryObj.AddComponent<InventoryManager>();
+            }
+
+            if (ShopManager.Instance == null)
+            {
+                GameObject shopObj = new GameObject("ShopManager");
+                shopObj.AddComponent<ShopManager>();
+            }
+
+            if (PetController.Instance == null)
+            {
+                GameObject petObj = new GameObject("PetController");
+                petObj.AddComponent<PetController>();
+            }
+
             if (CareActionHandler.Instance == null)
             {
                 GameObject careObj = new GameObject("CareActionHandler");
@@ -375,6 +441,57 @@ namespace EchoPets.Core
                 GameObject uiObj = new GameObject("UIManager");
                 uiObj.AddComponent<UIManager>();
             }
+        }
+
+        private void BeginPetSession(SaveData data, bool provideStarterItems, string logMessage)
+        {
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.CurrentSaveData = data;
+            }
+
+            if (InventoryManager.Instance != null)
+            {
+                InventoryManager.Instance.LoadFromSaveData(data);
+                if (provideStarterItems)
+                {
+                    InventoryManager.Instance.ProvideStarterItemsIfEmpty();
+                    InventoryManager.Instance.SyncToSaveData();
+                }
+            }
+
+            if (ShopManager.Instance != null)
+            {
+                ShopManager.Instance.LoadFromSaveData(data);
+            }
+
+            if (EconomyManager.Instance != null)
+            {
+                EconomyManager.Instance.CheckDailyReset();
+            }
+
+            if (PetController.Instance != null)
+            {
+                PetController.Instance.BeginNewLife();
+            }
+
+            if (AchievementManager.Instance != null && data != null && data.petStats != null)
+            {
+                AchievementManager.Instance.RegisterPetNamed(data.petStats.PetName);
+                AchievementManager.Instance.EvaluateSnapshot();
+            }
+
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.SaveGame(data);
+            }
+
+            OnNewGameStarted?.Invoke();
+            ChangeState(GameState.Playing);
+            OnGameStarted?.Invoke();
+            UIManager.Instance?.CloseAllWindows();
+
+            Debug.Log($"[GameManager] {logMessage}");
         }
 
         #endregion

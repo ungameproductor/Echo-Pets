@@ -55,6 +55,9 @@ namespace EchoPets.Pet
         /// <summary> Fired when pet dies. </summary>
         public event Action OnPetDied;
 
+        /// <summary> Global death signal for UI overlays. </summary>
+        public static event Action OnAnyPetDied;
+
         #endregion
 
         #region Properties & State Machine
@@ -103,6 +106,7 @@ namespace EchoPets.Pet
                 return;
             }
             Instance = this;
+            DontDestroyOnLoad(gameObject);
 
             if (_stats == null) _stats = new PetStats();
             if (_dna == null) _dna = new PetDNA();
@@ -240,6 +244,7 @@ namespace EchoPets.Pet
                 {
                     StateMachine.ChangeState(PetStateType.Dead);
                     OnPetDied?.Invoke();
+                    OnAnyPetDied?.Invoke();
                     TriggerSpeechBubble("Goodbye my friend...");
                 }
                 return;
@@ -435,6 +440,22 @@ namespace EchoPets.Pet
                 {
                     happinessMult *= 1.25f;
                 }
+            }
+        }
+
+        #endregion
+
+        #region New Life
+
+        /// <summary>
+        /// Clears danger timers and forces Idle after hatching a successor or new game.
+        /// </summary>
+        public void BeginNewLife()
+        {
+            _timeInDanger = 0f;
+            if (StateMachine != null)
+            {
+                StateMachine.ChangeState(PetStateType.Idle, force: true);
             }
         }
 

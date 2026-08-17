@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using EchoPets.Core;
+using EchoPets.Events;
 using EchoPets.Pet;
 
 namespace EchoPets.UI
@@ -86,6 +88,7 @@ namespace EchoPets.UI
             }
 
             BuildToastOverlay();
+            BuildWindows();
         }
 
         private void OnEnable()
@@ -94,6 +97,9 @@ namespace EchoPets.UI
             GameManager.OnGameStarted += HandleGameStarted;
             CareActionHandler.OnCareActionFailed += HandleCareFailed;
             CareActionHandler.OnCareActionExecuted += HandleCareExecuted;
+            PetController.OnAnyPetDied += HandlePetDied;
+            AchievementManager.OnAchievementUnlocked += HandleAchievementUnlocked;
+            DailyRewardManager.OnRewardClaimed += HandleDailyRewardClaimed;
         }
 
         private void OnDisable()
@@ -102,17 +108,25 @@ namespace EchoPets.UI
             GameManager.OnGameStarted -= HandleGameStarted;
             CareActionHandler.OnCareActionFailed -= HandleCareFailed;
             CareActionHandler.OnCareActionExecuted -= HandleCareExecuted;
+            PetController.OnAnyPetDied -= HandlePetDied;
+            AchievementManager.OnAchievementUnlocked -= HandleAchievementUnlocked;
+            DailyRewardManager.OnRewardClaimed -= HandleDailyRewardClaimed;
         }
 
         private void Start()
         {
             bool playing = GameManager.Instance != null && GameManager.Instance.IsPlaying;
             SetHudVisible(playing);
+            if (!playing && GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.MainMenu)
+            {
+                OpenWindow(UIWindowId.MainMenu);
+            }
         }
 
         private void Update()
         {
             UpdateToast(Time.unscaledDeltaTime);
+            HandleEscape();
         }
 
         #endregion
@@ -149,24 +163,35 @@ namespace EchoPets.UI
         }
 
         /// <summary>
-        /// Opens a registered window. Until Step 15 screens exist, shows a placeholder toast.
+        /// Opens a registered overlay window.
         /// </summary>
         public bool OpenWindow(UIWindowId id)
         {
             if (id == UIWindowId.None) return false;
 
-            if (_windows.TryGetValue(id, out WindowView view) && view != null)
+            if (!_windows.TryGetValue(id, out WindowView view) || view == null)
             {
-                view.Open();
-                view.Refresh();
-                _openStack.Push(id);
+                ShowToast($"{id} opens in the next UI pass.");
                 OnWindowOpened?.Invoke(id);
-                return true;
+                return false;
             }
 
-            ShowToast($"{id} opens in the next UI pass.");
+            if (IsWindowOpen(id))
+            {
+                if (TopWindow == id)
+                {
+                    view.Refresh();
+                    return true;
+                }
+
+                CloseWindow(id);
+            }
+
+            view.Open();
+            view.Refresh();
+            _openStack.Push(id);
             OnWindowOpened?.Invoke(id);
-            return false;
+            return true;
         }
 
         public void CloseTopWindow()
@@ -278,10 +303,26 @@ namespace EchoPets.UI
 
         private void HandleGameStateChanged(GameState previous, GameState next)
         {
-            SetHudVisible(next == GameState.Playing);
-            if (next != GameState.Playing)
+            switch (next)
             {
-                CloseAllWindows();
+                case GameState.Playing:
+                    CloseWindow(UIWindowId.MainMenu);
+                    CloseWindow(UIWindowId.EggCarousel);
+                    CloseWindow(UIWindowId.Goodbye);
+                    SetHudVisible(true);
+                    break;
+                case GameState.MainMenu:
+                    SetHudVisible(false);
+                    CloseAllWindows();
+                    OpenWindow(UIWindowId.MainMenu);
+                    break;
+                case GameState.GameOver:
+                    SetHudVisible(false);
+                    OpenWindow(UIWindowId.Goodbye);
+                    break;
+                default:
+                    SetHudVisible(false);
+                    break;
             }
         }
 
@@ -303,9 +344,67 @@ namespace EchoPets.UI
             }
         }
 
+        private void HandlePetDied()
+        {
+            GameManager.Instance?.HandlePetPassed();
+        }
+
+        private void HandleAchievementUnlocked(AchievementDefinition definition)
+        {
+            if (definition != null)
+            {
+                ShowToast($"Achievement: {definition.displayName}");
+            }
+        }
+
+        private void HandleDailyRewardClaimed(DailyRewardData reward, int day)
+        {
+            string desc = reward != null ? reward.description : "Reward";
+            ShowToast($"Day {day}: {desc}");
+        }
+
+        private void HandleEscape()
+        {
+            if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            UIWindowId top = TopWindow;
+            if (top == UIWindowId.None || top == UIWindowId.MainMenu || top == UIWindowId.Goodbye)
+            {
+                return;
+            }
+
+            CloseTopWindow();
+        }
+
         #endregion
 
         #region Setup
+
+        private void BuildWindows()
+        {
+            CreateWindow<MainMenuWindow>("MainMenuWindow");
+            CreateWindow<EggCarouselWindow>("EggCarouselWindow");
+            CreateWindow<InventoryWindow>("InventoryWindow");
+            CreateWindow<ShopWindow>("ShopWindow");
+            CreateWindow<MinigameHubWindow>("MinigameHubWindow");
+            CreateWindow<EventsWindow>("EventsWindow");
+            CreateWindow<AchievementsWindow>("AchievementsWindow");
+            CreateWindow<ProfileWindow>("ProfileWindow");
+            CreateWindow<SocialWindow>("SocialWindow");
+            CreateWindow<SettingsWindow>("SettingsWindow");
+            CreateWindow<GoodbyeWindow>("GoodbyeWindow");
+        }
+
+        private void CreateWindow<T>(string name) where T : OverlayWindowView
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(transform, false);
+            T view = go.AddComponent<T>();
+            RegisterWindow(view);
+        }
 
         private void BuildToastOverlay()
         {

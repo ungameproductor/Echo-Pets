@@ -95,6 +95,7 @@ namespace EchoPets.Inventory
 
             Instance = this;
             InitializeSlots(_maxCapacity);
+            DontDestroyOnLoad(gameObject);
         }
 
         private void OnEnable()
