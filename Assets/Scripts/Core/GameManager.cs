@@ -3,6 +3,7 @@ using UnityEngine;
 using EchoPets.Pet;
 using EchoPets.Events;
 using EchoPets.Minigames;
+using EchoPets.UI;
 
 namespace EchoPets.Core
 {
@@ -353,6 +354,18 @@ namespace EchoPets.Core
             {
                 GameObject minigameObj = new GameObject("MinigameManager");
                 minigameObj.AddComponent<MinigameManager>();
+            }
+
+            if (CareActionHandler.Instance == null)
+            {
+                GameObject careObj = new GameObject("CareActionHandler");
+                careObj.AddComponent<CareActionHandler>();
+            }
+
+            if (UIManager.Instance == null)
+            {
+                GameObject uiObj = new GameObject("UIManager");
+                uiObj.AddComponent<UIManager>();
             }
         }
 
