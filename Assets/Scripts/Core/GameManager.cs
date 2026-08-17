@@ -35,6 +35,14 @@ namespace EchoPets.Core
         [Tooltip("Max offline hours allowed for stat decay calculation.")]
         [SerializeField] private float _maxOfflineHoursCap = 8.0f;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void BootstrapIfMissing()
+        {
+            if (FindObjectOfType<GameManager>() != null) return;
+            GameObject go = new GameObject("GameManager");
+            go.AddComponent<GameManager>();
+        }
+
         #region Session Lifecycle Events
 
         /// <summary> Fired whenever game state transitions (oldState, newState). </summary>
