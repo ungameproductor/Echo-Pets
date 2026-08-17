@@ -33,6 +33,7 @@ namespace EchoPets.UI
 
         public override void Refresh()
         {
+            base.Refresh();
             SaveData data = SaveManager.Instance != null ? SaveManager.Instance.CurrentSaveData : null;
             PetStats stats = data != null ? data.petStats : null;
             PetDNA dna = data != null ? data.petDNA : null;

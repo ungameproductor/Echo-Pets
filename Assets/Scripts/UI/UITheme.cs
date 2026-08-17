@@ -69,6 +69,8 @@ namespace EchoPets.UI
             colors.pressedColor = Color.Lerp(color, Ink, 0.12f);
             button.colors = colors;
             Label(image.transform, "Label", caption, fontSize, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
+            button.colors = EchoPets.Settings.SettingsManager.ApplyFocus(button.colors);
+            button.onClick.AddListener(EchoPets.Audio.AudioManager.PlayUiClick);
             return button;
         }
 

@@ -8,6 +8,7 @@ using UnityEngine.UI;
 using EchoPets.Core;
 using EchoPets.Events;
 using EchoPets.Pet;
+using EchoPets.Settings;
 
 namespace EchoPets.UI
 {
@@ -42,6 +43,11 @@ namespace EchoPets.UI
         private CanvasGroup _toastGroup;
         private float _toastTimer;
         private string _activeToast;
+
+        private GameObject _confirmRoot;
+        private Text _confirmTitle;
+        private Text _confirmBody;
+        private Action _confirmAction;
 
         #region Events
 
@@ -88,6 +94,7 @@ namespace EchoPets.UI
             }
 
             BuildToastOverlay();
+            BuildConfirmOverlay();
             BuildWindows();
         }
 
@@ -100,6 +107,7 @@ namespace EchoPets.UI
             PetController.OnAnyPetDied += HandlePetDied;
             AchievementManager.OnAchievementUnlocked += HandleAchievementUnlocked;
             DailyRewardManager.OnRewardClaimed += HandleDailyRewardClaimed;
+            SettingsManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
@@ -111,6 +119,7 @@ namespace EchoPets.UI
             PetController.OnAnyPetDied -= HandlePetDied;
             AchievementManager.OnAchievementUnlocked -= HandleAchievementUnlocked;
             DailyRewardManager.OnRewardClaimed -= HandleDailyRewardClaimed;
+            SettingsManager.OnLanguageChanged -= HandleLanguageChanged;
         }
 
         private void Start()
@@ -240,6 +249,21 @@ namespace EchoPets.UI
             }
         }
 
+        public void ShowConfirm(string title, string message, Action onConfirm)
+        {
+            EnsureConfirmOverlay();
+            _confirmAction = onConfirm;
+            if (_confirmTitle != null) _confirmTitle.text = title;
+            if (_confirmBody != null) _confirmBody.text = message;
+            if (_confirmRoot != null) _confirmRoot.SetActive(true);
+        }
+
+        public void HideConfirm()
+        {
+            _confirmAction = null;
+            if (_confirmRoot != null) _confirmRoot.SetActive(false);
+        }
+
         #endregion
 
         #region Toasts
@@ -248,6 +272,10 @@ namespace EchoPets.UI
         {
             if (string.IsNullOrWhiteSpace(message)) return;
             _toastQueue.Enqueue(message);
+            if (SettingsManager.Current != null && SettingsManager.Current.screenReaderAnnouncements)
+            {
+                Debug.Log($"[EchoPets][Announce] {message}");
+            }
             if (string.IsNullOrEmpty(_activeToast))
             {
                 ShowNextToast();
@@ -286,9 +314,14 @@ namespace EchoPets.UI
             if (string.IsNullOrEmpty(_activeToast)) return;
 
             _toastTimer -= deltaTime;
-            if (_toastGroup != null && _toastTimer < 0.4f)
+            bool fade = !SettingsManager.ReduceMotion && _toastGroup != null && _toastTimer < 0.4f;
+            if (fade)
             {
                 _toastGroup.alpha = Mathf.Clamp01(_toastTimer / 0.4f);
+            }
+            else if (_toastGroup != null)
+            {
+                _toastGroup.alpha = 1f;
             }
 
             if (_toastTimer <= 0f)
@@ -370,6 +403,12 @@ namespace EchoPets.UI
                 return;
             }
 
+            if (_confirmRoot != null && _confirmRoot.activeSelf)
+            {
+                HideConfirm();
+                return;
+            }
+
             UIWindowId top = TopWindow;
             if (top == UIWindowId.None || top == UIWindowId.MainMenu || top == UIWindowId.Goodbye)
             {
@@ -377,6 +416,17 @@ namespace EchoPets.UI
             }
 
             CloseTopWindow();
+        }
+
+        private void HandleLanguageChanged()
+        {
+            foreach (KeyValuePair<UIWindowId, WindowView> pair in _windows)
+            {
+                if (pair.Value != null && pair.Value.gameObject.activeInHierarchy)
+                {
+                    pair.Value.Refresh();
+                }
+            }
         }
 
         #endregion
@@ -444,6 +494,42 @@ namespace EchoPets.UI
             _toastText.alignment = TextAnchor.MiddleCenter;
             _toastText.color = Color.white;
             _toastText.raycastTarget = false;
+        }
+
+        private void EnsureConfirmOverlay()
+        {
+            if (_confirmRoot != null) return;
+            BuildConfirmOverlay();
+        }
+
+        private void BuildConfirmOverlay()
+        {
+            GameObject root = new GameObject("Confirm", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            root.transform.SetParent(transform, false);
+            Canvas canvas = root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 220;
+            CanvasScaler scaler = root.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+
+            Image dim = UITheme.Panel(root.transform, "Dim", Vector2.zero, Vector2.one, new Color(0.08f, 0.05f, 0.04f, 0.72f));
+            Image card = UITheme.Panel(dim.transform, "Card", new Vector2(0.30f, 0.32f), new Vector2(0.70f, 0.68f), UITheme.Cream);
+            _confirmTitle = UITheme.Label(card.transform, "Title", Localization.Get("ui.confirm"), 26, TextAnchor.MiddleCenter, new Vector2(0.06f, 0.62f), new Vector2(0.94f, 0.92f));
+            _confirmBody = UITheme.Label(card.transform, "Body", string.Empty, 18, TextAnchor.MiddleCenter, new Vector2(0.08f, 0.34f), new Vector2(0.92f, 0.62f), UITheme.InkMuted);
+
+            Button yes = UITheme.ButtonAt(card.transform, "Yes", Localization.Get("ui.confirm"), new Vector2(0.08f, 0.08f), new Vector2(0.48f, 0.28f), UITheme.ButtonGood, 18);
+            yes.onClick.AddListener(() =>
+            {
+                Action action = _confirmAction;
+                HideConfirm();
+                action?.Invoke();
+            });
+            Button no = UITheme.ButtonAt(card.transform, "No", Localization.Get("ui.cancel"), new Vector2(0.52f, 0.08f), new Vector2(0.92f, 0.28f), UITheme.ButtonAlt, 18);
+            no.onClick.AddListener(HideConfirm);
+
+            _confirmRoot = root;
+            _confirmRoot.SetActive(false);
         }
 
         private static void EnsureEventSystem()

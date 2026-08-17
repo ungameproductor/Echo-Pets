@@ -6,18 +6,17 @@ alwaysApply: true
 # Echo Pets — stato piano
 
 Fonte: `Assets/Plans/echo-pets-implementation-plan.md`.
-Completare gli step in ordine. Gli **step 1–15 sono conclusi**.
+Completare gli step in ordine. Gli **step 1–16 sono conclusi**.
 
-## Completati (1–15)
+## Completati (1–16)
 
 Core, pet, inventory, room, shop, events, achievements, minigiochi,
-`UIManager`, HUD e finestre UI (menu, uova, shop, inventario, minigiochi,
-eventi, achievement, profilo, social, settings base, addio).
+`UIManager`, HUD, finestre UI,
+`AudioManager` e `SettingsManager` (audio/grafica/accessibilità/lingue EN IT ES FR).
 
 ## Prossimi (in questo ordine)
 
-16. `AudioManager` e `SettingsManager` (audio/grafica/accessibilità/lingue EN IT ES FR)
 17. `TutorialManager` (onboarding a spotlight)
 18. Verifica end-to-end, compile check, test integrazione
 
-Quando l’utente chiede di continuare il progetto, partire dallo **step 16** se non indica altrimenti.
+Quando l’utente chiede di continuare il progetto, partire dallo **step 17** se non indica altrimenti.

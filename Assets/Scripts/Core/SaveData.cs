@@ -148,6 +148,7 @@ namespace EchoPets.Core
         public float masterVolume = 1.0f;
         public float musicVolume = 0.8f;
         public float sfxVolume = 0.8f;
+        public float uiVolume = 0.8f;
         public bool isMuted = false;
 
         // Graphics
@@ -155,15 +156,21 @@ namespace EchoPets.Core
         public int targetFPS = 60;
         public bool vsync = true;
         public bool dayNightCycleEnabled = true;
+        public bool particlesEnabled = true;
 
         // Accessibility
         public bool highContrast = false;
         public bool reduceMotion = false;
         public bool largeText = false;
+        public bool screenReaderAnnouncements = false;
+        public bool visibleKeyboardFocus = false;
 
         // Controls & Local
         public bool confirmBeforeActions = false;
+        public bool holdToAct = false;
+        public bool vibrationEnabled = false;
         public string languageCode = "en"; // "en", "it", "es", "fr"
+        public int settingsSchema = 2;
     }
 
     /// <summary>

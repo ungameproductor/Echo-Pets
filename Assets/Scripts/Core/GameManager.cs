@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using EchoPets.Pet;
+using EchoPets.Audio;
 using EchoPets.Events;
 using EchoPets.Inventory;
 using EchoPets.Minigames;
+using EchoPets.Settings;
 using EchoPets.Shop;
 using EchoPets.UI;
 
@@ -372,6 +374,18 @@ namespace EchoPets.Core
             {
                 GameObject saveObj = new GameObject("SaveManager");
                 saveObj.AddComponent<SaveManager>();
+            }
+
+            if (SettingsManager.Instance == null)
+            {
+                GameObject settingsObj = new GameObject("SettingsManager");
+                settingsObj.AddComponent<SettingsManager>();
+            }
+
+            if (AudioManager.Instance == null)
+            {
+                GameObject audioObj = new GameObject("AudioManager");
+                audioObj.AddComponent<AudioManager>();
             }
 
             if (TimeManager.Instance == null)

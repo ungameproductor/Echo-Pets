@@ -24,6 +24,7 @@ namespace EchoPets.UI
 
         public override void Refresh()
         {
+            base.Refresh();
             SaveData data = SaveManager.Instance != null ? SaveManager.Instance.CurrentSaveData : null;
             string name = data != null && data.petStats != null ? data.petStats.PetName : "your friend";
             int generation = data != null && data.petStats != null ? data.petStats.Generation : 1;

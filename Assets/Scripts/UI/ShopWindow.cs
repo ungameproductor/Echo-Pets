@@ -55,6 +55,7 @@ namespace EchoPets.UI
 
         public override void Refresh()
         {
+            base.Refresh();
             RebuildList();
             UpdateDetail();
         }

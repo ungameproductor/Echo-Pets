@@ -47,6 +47,7 @@ namespace EchoPets.UI
 
         public override void Refresh()
         {
+            base.Refresh();
             RebuildList();
             UpdateDetail();
             if (_difficultyText != null)

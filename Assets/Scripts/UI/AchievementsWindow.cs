@@ -29,6 +29,7 @@ namespace EchoPets.UI
 
         public override void Refresh()
         {
+            base.Refresh();
             UITheme.ClearChildren(_listRoot);
             if (AchievementManager.Instance == null) return;
 

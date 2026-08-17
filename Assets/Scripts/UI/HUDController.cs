@@ -5,6 +5,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using EchoPets.Core;
 using EchoPets.Pet;
+using EchoPets.Audio;
+using EchoPets.Settings;
 
 namespace EchoPets.UI
 {
@@ -33,7 +35,10 @@ namespace EchoPets.UI
 
         private readonly Dictionary<string, StatBarWidgets> _statBars = new Dictionary<string, StatBarWidgets>();
         private readonly List<CareButtonWidgets> _careButtons = new List<CareButtonWidgets>();
+        private readonly List<(Text text, string key)> _navLabels = new List<(Text, string)>();
         private CareActionType? _hoveredAction;
+        private CareActionType _holdAction;
+        private float _holdStart = -1f;
         private Font _uiFont;
         private bool _builtRuntimeHud;
 
@@ -156,13 +161,13 @@ namespace EchoPets.UI
             if (_coinsText != null)
             {
                 int coins = EconomyManager.Instance != null ? EconomyManager.Instance.Coins : (data != null ? data.coins : 0);
-                _coinsText.text = $"Coins {coins:N0}";
+                _coinsText.text = Localization.Format("hud.coins", coins.ToString("N0"));
             }
 
             if (_gemsText != null)
             {
                 int gems = EconomyManager.Instance != null ? EconomyManager.Instance.Gems : (data != null ? data.gems : 0);
-                _gemsText.text = $"Gems {gems:N0}";
+                _gemsText.text = Localization.Format("hud.gems", gems.ToString("N0"));
             }
 
             if (TimeManager.Instance != null)
@@ -198,14 +203,15 @@ namespace EchoPets.UI
                 _previewHintText.text = string.Empty;
             }
 
-            RefreshStatBar("hunger", "Hunger", stats != null ? stats.Hunger : 0f, hasPreview ? preview.hungerModifier : 0f, false);
-            RefreshStatBar("energy", "Energy", stats != null ? stats.Energy : 0f, hasPreview ? preview.energyModifier : 0f, false);
-            RefreshStatBar("happiness", "Happiness", stats != null ? stats.Happiness : 0f, hasPreview ? preview.happinessModifier : 0f, false);
-            RefreshStatBar("hygiene", "Hygiene", stats != null ? stats.Hygiene : 0f, hasPreview ? preview.hygieneModifier : 0f, false);
-            RefreshStatBar("boredom", "Boredom", stats != null ? stats.Boredom : 0f, hasPreview ? preview.boredomModifier : 0f, true);
-            RefreshStatBar("health", "Health", stats != null ? stats.Health : 0f, hasPreview ? preview.healthModifier : 0f, false);
+            RefreshStatBar("hunger", Localization.Get("hud.hunger"), stats != null ? stats.Hunger : 0f, hasPreview ? preview.hungerModifier : 0f, false);
+            RefreshStatBar("energy", Localization.Get("hud.energy"), stats != null ? stats.Energy : 0f, hasPreview ? preview.energyModifier : 0f, false);
+            RefreshStatBar("happiness", Localization.Get("hud.happiness"), stats != null ? stats.Happiness : 0f, hasPreview ? preview.happinessModifier : 0f, false);
+            RefreshStatBar("hygiene", Localization.Get("hud.hygiene"), stats != null ? stats.Hygiene : 0f, hasPreview ? preview.hygieneModifier : 0f, false);
+            RefreshStatBar("boredom", Localization.Get("hud.boredom"), stats != null ? stats.Boredom : 0f, hasPreview ? preview.boredomModifier : 0f, true);
+            RefreshStatBar("health", Localization.Get("hud.health"), stats != null ? stats.Health : 0f, hasPreview ? preview.healthModifier : 0f, false);
 
             RefreshCareButtons();
+            RefreshLocalizedChrome();
         }
 
         private void RefreshStatBar(string id, string label, float value, float delta, bool invert)
@@ -278,7 +284,7 @@ namespace EchoPets.UI
 
                 if (widget.label != null)
                 {
-                    widget.label.text = action == CareActionType.Wake ? "Wake" : CareLabel(widget.action);
+                    widget.label.text = CareLabel(action);
                 }
 
                 if (widget.background != null)
@@ -291,6 +297,28 @@ namespace EchoPets.UI
                 if (widget.button != null)
                 {
                     widget.button.interactable = allowed;
+                }
+            }
+        }
+
+        private void RefreshLocalizedChrome()
+        {
+            float scale = SettingsManager.TextScale;
+            if (_petNameText != null) _petNameText.fontSize = Mathf.RoundToInt(28f * scale);
+            for (int i = 0; i < _navLabels.Count; i++)
+            {
+                if (_navLabels[i].text != null)
+                {
+                    _navLabels[i].text.text = Localization.Get(_navLabels[i].key);
+                    _navLabels[i].text.fontSize = Mathf.RoundToInt(16f * scale);
+                }
+            }
+
+            for (int i = 0; i < _careButtons.Count; i++)
+            {
+                if (_careButtons[i].label != null)
+                {
+                    _careButtons[i].label.fontSize = Mathf.RoundToInt(18f * scale);
                 }
             }
         }
@@ -349,14 +377,14 @@ namespace EchoPets.UI
 
             Image navPanel = CreatePanel(rootBg.transform, "NavBar", new Vector2(0.02f, 0.015f), new Vector2(0.98f, 0.1f), new Color(0.93f, 0.88f, 0.96f, 0.92f));
             _navBarRoot = navPanel.rectTransform;
-            CreateNavButton("Invent", UIWindowId.Inventory, 0);
-            CreateNavButton("Shop", UIWindowId.Shop, 1);
-            CreateNavButton("Games", UIWindowId.MinigameHub, 2);
-            CreateNavButton("Events", UIWindowId.Events, 3);
-            CreateNavButton("Achieve", UIWindowId.Achievements, 4);
-            CreateNavButton("Social", UIWindowId.Social, 5);
-            CreateNavButton("Profile", UIWindowId.Profile, 6);
-            CreateNavButton("Settings", UIWindowId.Settings, 7);
+            CreateNavButton("hud.nav.inventory", UIWindowId.Inventory, 0);
+            CreateNavButton("hud.nav.shop", UIWindowId.Shop, 1);
+            CreateNavButton("hud.nav.games", UIWindowId.MinigameHub, 2);
+            CreateNavButton("hud.nav.events", UIWindowId.Events, 3);
+            CreateNavButton("hud.nav.achieve", UIWindowId.Achievements, 4);
+            CreateNavButton("hud.nav.social", UIWindowId.Social, 5);
+            CreateNavButton("hud.nav.profile", UIWindowId.Profile, 6);
+            CreateNavButton("hud.nav.settings", UIWindowId.Settings, 7);
         }
 
         private void CreateStatBar(string id, string label, int slot)
@@ -398,10 +426,29 @@ namespace EchoPets.UI
 
             CareActionType captured = action;
             button.onClick.AddListener(() => HandleCareClicked(captured));
+            button.colors = SettingsManager.ApplyFocus(button.colors);
 
             EventTrigger trigger = rt.gameObject.AddComponent<EventTrigger>();
             AddTrigger(trigger, EventTriggerType.PointerEnter, _ => ShowActionPreview(ResolveSleepAction(captured)));
-            AddTrigger(trigger, EventTriggerType.PointerExit, _ => ClearPreview());
+            AddTrigger(trigger, EventTriggerType.PointerExit, _ =>
+            {
+                ClearPreview();
+                _holdStart = -1f;
+            });
+            AddTrigger(trigger, EventTriggerType.PointerDown, _ =>
+            {
+                _holdAction = captured;
+                _holdStart = Time.unscaledTime;
+            });
+            AddTrigger(trigger, EventTriggerType.PointerUp, _ =>
+            {
+                if (SettingsManager.HoldToAct && _holdStart > 0f && Time.unscaledTime - _holdStart >= 0.35f)
+                {
+                    ExecuteCare(ResolveSleepAction(_holdAction), skipHoldGate: true);
+                }
+
+                _holdStart = -1f;
+            });
 
             _careButtons.Add(new CareButtonWidgets
             {
@@ -412,15 +459,18 @@ namespace EchoPets.UI
             });
         }
 
-        private void CreateNavButton(string label, UIWindowId windowId, int slot)
+        private void CreateNavButton(string locKey, UIWindowId windowId, int slot)
         {
             float width = 1f / 8f;
-            RectTransform rt = CreatePanel(_navBarRoot, label, new Vector2(slot * width + 0.008f, 0.12f), new Vector2((slot + 1) * width - 0.008f, 0.88f), new Color(0.85f, 0.78f, 0.94f)).rectTransform;
+            RectTransform rt = CreatePanel(_navBarRoot, locKey, new Vector2(slot * width + 0.008f, 0.12f), new Vector2((slot + 1) * width - 0.008f, 0.88f), new Color(0.85f, 0.78f, 0.94f)).rectTransform;
             Button button = rt.gameObject.AddComponent<Button>();
-            CreateText(rt, "Label", label, 16, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
+            button.colors = SettingsManager.ApplyFocus(button.colors);
+            Text label = CreateText(rt, "Label", Localization.Get(locKey), 16, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
+            _navLabels.Add((label, locKey));
             UIWindowId captured = windowId;
             button.onClick.AddListener(() =>
             {
+                AudioManager.PlayUiClick();
                 if (UIManager.Instance != null)
                 {
                     UIManager.Instance.OpenWindow(captured);
@@ -430,13 +480,42 @@ namespace EchoPets.UI
 
         private void HandleCareClicked(CareActionType action)
         {
-            action = ResolveSleepAction(action);
+            if (SettingsManager.HoldToAct)
+            {
+                return;
+            }
+
+            ExecuteCare(ResolveSleepAction(action), skipHoldGate: true);
+        }
+
+        private void ExecuteCare(CareActionType action, bool skipHoldGate)
+        {
+            if (!skipHoldGate && SettingsManager.HoldToAct)
+            {
+                return;
+            }
+
             if (CareActionHandler.Instance == null)
             {
                 UIManager.Instance?.ShowToast("Care system is not ready.");
                 return;
             }
 
+            if (SettingsManager.ConfirmBeforeActions)
+            {
+                UIManager.Instance?.ShowConfirm(
+                    Localization.Get("care.confirm_title"),
+                    Localization.Format("care.confirm_body", CareLabel(action)),
+                    () => RunCare(action));
+                return;
+            }
+
+            RunCare(action);
+        }
+
+        private static void RunCare(CareActionType action)
+        {
+            if (CareActionHandler.Instance == null) return;
             CareActionResult result = CareActionHandler.Instance.ExecuteAction(action);
             if (!result.Success)
             {
@@ -525,13 +604,13 @@ namespace EchoPets.UI
         {
             switch (action)
             {
-                case CareActionType.Feed: return "Feed";
-                case CareActionType.Clean: return "Clean";
-                case CareActionType.Bath: return "Bath";
-                case CareActionType.Sleep: return "Sleep";
-                case CareActionType.Wake: return "Wake";
-                case CareActionType.Play: return "Play";
-                case CareActionType.Cure: return "Cure";
+                case CareActionType.Feed: return Localization.Get("hud.feed");
+                case CareActionType.Clean: return Localization.Get("hud.clean");
+                case CareActionType.Bath: return Localization.Get("hud.bath");
+                case CareActionType.Sleep: return Localization.Get("hud.sleep");
+                case CareActionType.Wake: return Localization.Get("hud.wake");
+                case CareActionType.Play: return Localization.Get("hud.play");
+                case CareActionType.Cure: return Localization.Get("hud.cure");
                 default: return action.ToString();
             }
         }

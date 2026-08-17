@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using EchoPets.Core;
 using EchoPets.Pet;
+using EchoPets.Settings;
 
 namespace EchoPets.UI
 {
@@ -18,6 +19,9 @@ namespace EchoPets.UI
             Select,
             Reveal
         }
+
+        protected override string LocalizedTitle =>
+            _phase == Phase.Select ? Localization.Get("window.EggCarousel") : Localization.Get("window.EggReveal");
 
         private Phase _phase = Phase.Select;
         private EggTheme _selectedTheme = EggTheme.Fire;
@@ -45,7 +49,7 @@ namespace EchoPets.UI
 
         public override void Refresh()
         {
-            SetTitle(_phase == Phase.Select ? "Choose an Egg" : "Your pet hatched!");
+            base.Refresh();
             if (_selectRoot != null) _selectRoot.SetActive(_phase == Phase.Select);
             if (_revealRoot != null) _revealRoot.SetActive(_phase == Phase.Reveal);
             HighlightThemes();

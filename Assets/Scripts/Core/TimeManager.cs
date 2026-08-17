@@ -76,6 +76,8 @@ namespace EchoPets.Core
         private float _simulatedMinuteAccumulator = 0f;
         private int _lastEvaluatedDay = -1;
 
+        private bool _visualDayNightEnabled = true;
+
         #endregion
 
         #region Properties
@@ -97,6 +99,17 @@ namespace EchoPets.Core
         {
             get => _globalLight2D;
             set => _globalLight2D = value;
+        }
+
+        /// <summary> When false, lighting stays on the daytime color. </summary>
+        public bool VisualDayNightEnabled
+        {
+            get => _visualDayNightEnabled;
+            set
+            {
+                _visualDayNightEnabled = value;
+                UpdateLightingColor();
+            }
         }
 
         #endregion
@@ -229,7 +242,7 @@ namespace EchoPets.Core
         {
             if (_globalLight2D == null) return;
 
-            Color targetColor = GetTargetLightColor();
+            Color targetColor = _visualDayNightEnabled ? GetTargetLightColor() : _dayColor;
             _globalLight2D.color = targetColor;
         }
 
