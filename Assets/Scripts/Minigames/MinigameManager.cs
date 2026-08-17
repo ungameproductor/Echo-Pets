@@ -37,6 +37,7 @@ namespace EchoPets.Minigames
         private MinigameSession _activeSession;
         private ReactionTimeGame _activeReactionGame;
         private MemoryMatchGame _activeMemoryGame;
+        private EndlessRunnerGame _activeRunnerGame;
 
         #region Events
 
@@ -54,6 +55,12 @@ namespace EchoPets.Minigames
 
         /// <summary> Fired after two Memory Match cards are revealed (a, b, isMatch, mistakes). </summary>
         public static event Action<int, int, bool, int> OnMemoryPairResolved;
+
+        /// <summary> Fired each Endless Runner tick (playerY, grounded, speed, score). </summary>
+        public static event Action<float, bool, float, int> OnRunnerTick;
+
+        /// <summary> Fired when Endless Runner crashes. </summary>
+        public static event Action OnRunnerCrashed;
 
         /// <summary> Fired when a session completes and rewards are applied. </summary>
         public static event Action<MinigameResult> OnMinigameCompleted;
@@ -269,6 +276,9 @@ namespace EchoPets.Minigames
                 case MinigameType.MemoryMatch:
                     threshold = MemoryMatchGame.GetScoreThreshold(clamped);
                     break;
+                case MinigameType.EndlessRunner:
+                    threshold = EndlessRunnerGame.GetScoreThreshold(clamped);
+                    break;
                 default:
                     threshold = 300 * clamped;
                     break;
@@ -312,10 +322,10 @@ namespace EchoPets.Minigames
                 true));
             _catalog.Add(new MinigameDefinition(
                 MinigameType.EndlessRunner,
-                "endless_runner",
+                EndlessRunnerGame.GameID,
                 "Endless Runner",
                 "Jump obstacles as speed ramps up with difficulty.",
-                false));
+                true));
         }
 
         private static MinigameSession CreateSession(MinigameType type)
@@ -326,6 +336,8 @@ namespace EchoPets.Minigames
                     return new ReactionTimeGame();
                 case MinigameType.MemoryMatch:
                     return new MemoryMatchGame();
+                case MinigameType.EndlessRunner:
+                    return new EndlessRunnerGame();
                 default:
                     return null;
             }
@@ -337,6 +349,7 @@ namespace EchoPets.Minigames
             _activeSession = session;
             _activeReactionGame = session as ReactionTimeGame;
             _activeMemoryGame = session as MemoryMatchGame;
+            _activeRunnerGame = session as EndlessRunnerGame;
             _activeSession.OnPhaseChanged += HandlePhaseChanged;
             _activeSession.OnFinished += HandleSessionFinished;
 
@@ -349,6 +362,12 @@ namespace EchoPets.Minigames
             {
                 _activeMemoryGame.OnBoardChanged += HandleMemoryBoardChanged;
                 _activeMemoryGame.OnPairResolved += HandleMemoryPairResolved;
+            }
+
+            if (_activeRunnerGame != null)
+            {
+                _activeRunnerGame.OnRunnerTick += HandleRunnerTick;
+                _activeRunnerGame.OnCrashed += HandleRunnerCrashed;
             }
         }
 
@@ -371,9 +390,16 @@ namespace EchoPets.Minigames
                 _activeMemoryGame.OnPairResolved -= HandleMemoryPairResolved;
             }
 
+            if (_activeRunnerGame != null)
+            {
+                _activeRunnerGame.OnRunnerTick -= HandleRunnerTick;
+                _activeRunnerGame.OnCrashed -= HandleRunnerCrashed;
+            }
+
             _activeSession = null;
             _activeReactionGame = null;
             _activeMemoryGame = null;
+            _activeRunnerGame = null;
         }
 
         private void HandlePhaseChanged(MinigamePhase phase, string message)
@@ -394,6 +420,16 @@ namespace EchoPets.Minigames
         private void HandleMemoryPairResolved(int first, int second, bool isMatch, int mistakes)
         {
             OnMemoryPairResolved?.Invoke(first, second, isMatch, mistakes);
+        }
+
+        private void HandleRunnerTick(float playerY, bool grounded, float speed, int score)
+        {
+            OnRunnerTick?.Invoke(playerY, grounded, speed, score);
+        }
+
+        private void HandleRunnerCrashed()
+        {
+            OnRunnerCrashed?.Invoke();
         }
 
         private void HandleSessionFinished(MinigameResult result)
