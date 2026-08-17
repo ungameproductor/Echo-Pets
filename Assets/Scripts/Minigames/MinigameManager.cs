@@ -36,6 +36,7 @@ namespace EchoPets.Minigames
         private readonly List<MinigameDefinition> _catalog = new List<MinigameDefinition>();
         private MinigameSession _activeSession;
         private ReactionTimeGame _activeReactionGame;
+        private MemoryMatchGame _activeMemoryGame;
 
         #region Events
 
@@ -47,6 +48,12 @@ namespace EchoPets.Minigames
 
         /// <summary> Fired after each Reaction Time round. </summary>
         public static event Action<int, ReactionRoundOutcome, float, int> OnReactionRoundResolved;
+
+        /// <summary> Fired when the Memory Match board changes. </summary>
+        public static event Action<IReadOnlyList<MemoryCard>> OnMemoryBoardChanged;
+
+        /// <summary> Fired after two Memory Match cards are revealed (a, b, isMatch, mistakes). </summary>
+        public static event Action<int, int, bool, int> OnMemoryPairResolved;
 
         /// <summary> Fired when a session completes and rewards are applied. </summary>
         public static event Action<MinigameResult> OnMinigameCompleted;
@@ -88,7 +95,15 @@ namespace EchoPets.Minigames
 
             _activeSession.Tick(Time.unscaledDeltaTime);
 
-            if (_listenToGameplayInput && WasGameplayTapPressed())
+            if (_activeSession is MemoryMatchGame)
+            {
+                int cardIndex = ReadDigitCardIndex();
+                if (cardIndex >= 0)
+                {
+                    _activeSession.SelectIndex(cardIndex);
+                }
+            }
+            else if (_listenToGameplayInput && WasGameplayTapPressed())
             {
                 _activeSession.SubmitTap();
             }
@@ -205,6 +220,17 @@ namespace EchoPets.Minigames
         }
 
         /// <summary>
+        /// Flips a Memory Match card by board index (from UI).
+        /// </summary>
+        public void SelectIndex(int index)
+        {
+            if (_activeSession != null && _activeSession.IsActive)
+            {
+                _activeSession.SelectIndex(index);
+            }
+        }
+
+        /// <summary>
         /// Abandons the current session without full rewards.
         /// </summary>
         public bool AbandonCurrentGame()
@@ -234,9 +260,19 @@ namespace EchoPets.Minigames
         public MinigameRewardPreview GetRewardPreview(MinigameType type, int difficulty)
         {
             int clamped = Mathf.Clamp(difficulty, 1, 5);
-            int threshold = type == MinigameType.ReactionTime
-                ? ReactionTimeGame.GetScoreThreshold(clamped)
-                : 300 * clamped;
+            int threshold;
+            switch (type)
+            {
+                case MinigameType.ReactionTime:
+                    threshold = ReactionTimeGame.GetScoreThreshold(clamped);
+                    break;
+                case MinigameType.MemoryMatch:
+                    threshold = MemoryMatchGame.GetScoreThreshold(clamped);
+                    break;
+                default:
+                    threshold = 300 * clamped;
+                    break;
+            }
 
             int maxCoins = 12 * clamped + 8;
             int minCoins = Mathf.Max(1, Mathf.RoundToInt(maxCoins * 0.4f));
@@ -270,10 +306,10 @@ namespace EchoPets.Minigames
                 true));
             _catalog.Add(new MinigameDefinition(
                 MinigameType.MemoryMatch,
-                "memory_match",
+                MemoryMatchGame.GameID,
                 "Memory Match",
                 "Flip cards and find the pairs. Fewer mistakes mean a higher score.",
-                false));
+                true));
             _catalog.Add(new MinigameDefinition(
                 MinigameType.EndlessRunner,
                 "endless_runner",
@@ -288,6 +324,8 @@ namespace EchoPets.Minigames
             {
                 case MinigameType.ReactionTime:
                     return new ReactionTimeGame();
+                case MinigameType.MemoryMatch:
+                    return new MemoryMatchGame();
                 default:
                     return null;
             }
@@ -298,12 +336,19 @@ namespace EchoPets.Minigames
             UnbindSession();
             _activeSession = session;
             _activeReactionGame = session as ReactionTimeGame;
+            _activeMemoryGame = session as MemoryMatchGame;
             _activeSession.OnPhaseChanged += HandlePhaseChanged;
             _activeSession.OnFinished += HandleSessionFinished;
 
             if (_activeReactionGame != null)
             {
                 _activeReactionGame.OnRoundResolved += HandleReactionRoundResolved;
+            }
+
+            if (_activeMemoryGame != null)
+            {
+                _activeMemoryGame.OnBoardChanged += HandleMemoryBoardChanged;
+                _activeMemoryGame.OnPairResolved += HandleMemoryPairResolved;
             }
         }
 
@@ -320,8 +365,15 @@ namespace EchoPets.Minigames
                 _activeReactionGame.OnRoundResolved -= HandleReactionRoundResolved;
             }
 
+            if (_activeMemoryGame != null)
+            {
+                _activeMemoryGame.OnBoardChanged -= HandleMemoryBoardChanged;
+                _activeMemoryGame.OnPairResolved -= HandleMemoryPairResolved;
+            }
+
             _activeSession = null;
             _activeReactionGame = null;
+            _activeMemoryGame = null;
         }
 
         private void HandlePhaseChanged(MinigamePhase phase, string message)
@@ -332,6 +384,16 @@ namespace EchoPets.Minigames
         private void HandleReactionRoundResolved(int round, ReactionRoundOutcome outcome, float reaction, int roundScore)
         {
             OnReactionRoundResolved?.Invoke(round, outcome, reaction, roundScore);
+        }
+
+        private void HandleMemoryBoardChanged(IReadOnlyList<MemoryCard> cards)
+        {
+            OnMemoryBoardChanged?.Invoke(cards);
+        }
+
+        private void HandleMemoryPairResolved(int first, int second, bool isMatch, int mistakes)
+        {
+            OnMemoryPairResolved?.Invoke(first, second, isMatch, mistakes);
         }
 
         private void HandleSessionFinished(MinigameResult result)
@@ -505,6 +567,24 @@ namespace EchoPets.Minigames
             {
                 pet.StateMachine.ChangeState(PetStateType.Idle);
             }
+        }
+
+        private static int ReadDigitCardIndex()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return -1;
+
+            if (keyboard.digit1Key.wasPressedThisFrame) return 0;
+            if (keyboard.digit2Key.wasPressedThisFrame) return 1;
+            if (keyboard.digit3Key.wasPressedThisFrame) return 2;
+            if (keyboard.digit4Key.wasPressedThisFrame) return 3;
+            if (keyboard.digit5Key.wasPressedThisFrame) return 4;
+            if (keyboard.digit6Key.wasPressedThisFrame) return 5;
+            if (keyboard.digit7Key.wasPressedThisFrame) return 6;
+            if (keyboard.digit8Key.wasPressedThisFrame) return 7;
+            if (keyboard.digit9Key.wasPressedThisFrame) return 8;
+            if (keyboard.digit0Key.wasPressedThisFrame) return 9;
+            return -1;
         }
 
         private static bool WasGameplayTapPressed()

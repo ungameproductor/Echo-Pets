@@ -20,6 +20,7 @@ namespace EchoPets.Minigames
         Idle,
         Countdown,
         Waiting,
+        Playing,
         Signal,
         BetweenRounds,
         Result,

@@ -36,6 +36,11 @@ namespace EchoPets.Minigames
         public abstract void Abandon();
         public abstract MinigameResult BuildResult(bool abandoned);
 
+        /// <summary>
+        /// Optional indexed input (card flip, lane select). Default is ignored.
+        /// </summary>
+        public virtual void SelectIndex(int index) { }
+
         protected void SetPhase(MinigamePhase phase, string message)
         {
             Phase = phase;

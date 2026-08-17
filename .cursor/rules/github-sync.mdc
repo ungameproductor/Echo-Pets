@@ -1,5 +1,5 @@
 ---
-description: Commit e push su GitHub dopo ogni step o blocco di lavoro visibile
+description: Commit e push su GitHub dopo ogni step così il Fetch in GitHub Desktop li vede
 alwaysApply: true
 ---
 
@@ -7,10 +7,12 @@ alwaysApply: true
 
 Il remote è `https://github.com/ungameproductor/Echo-Pets.git`, branch `main`.
 
-Dopo aver completato uno step del piano (o un blocco di lavoro che l’utente deve vedere su GitHub):
+Dopo ogni step (o blocco di lavoro visibile):
 
 1. Crea un commit con messaggio chiaro sul *perché*.
-2. Fai `git push -u origin HEAD` (o push sul tracking esistente).
-3. Restituisci il link del repo o conferma che `main` è aggiornato.
+2. Fai `git push` su `origin/main`.
+3. Restituisci il link del commit.
 
-Non lasciare script/documenti nuovi solo in locale. Non fare push se l’utente chiede esplicitamente di non pubblicare.
+GitHub Desktop non elenca i file già pushati in **Changes** (quella scheda è solo per modifiche locali non committate). Dopo il push l’utente fa **Fetch** e li vede in **History**.
+
+Non lasciare script nuovi solo in locale. Non fare push se l’utente chiede di non pubblicare.
