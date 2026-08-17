@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using EchoPets.Pet;
 using EchoPets.Events;
+using EchoPets.Minigames;
 
 namespace EchoPets.Core
 {
@@ -346,6 +347,12 @@ namespace EchoPets.Core
             {
                 GameObject achievementObj = new GameObject("AchievementManager");
                 achievementObj.AddComponent<AchievementManager>();
+            }
+
+            if (MinigameManager.Instance == null)
+            {
+                GameObject minigameObj = new GameObject("MinigameManager");
+                minigameObj.AddComponent<MinigameManager>();
             }
         }
 

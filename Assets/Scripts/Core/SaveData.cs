@@ -119,6 +119,26 @@ namespace EchoPets.Core
     }
 
     /// <summary>
+    /// Saved high score for a minigame at a specific difficulty.
+    /// </summary>
+    [Serializable]
+    public class MinigameHighScoreSaveData
+    {
+        public string minigameID;
+        public int difficulty;
+        public int highScore;
+
+        public MinigameHighScoreSaveData() { }
+
+        public MinigameHighScoreSaveData(string id, int difficulty, int highScore)
+        {
+            this.minigameID = id;
+            this.difficulty = difficulty;
+            this.highScore = highScore;
+        }
+    }
+
+    /// <summary>
     /// Saved data for player preferences and game settings.
     /// </summary>
     [Serializable]
@@ -192,6 +212,9 @@ namespace EchoPets.Core
         [Header("Achievements Data")]
         public List<AchievementProgressSaveData> achievements = new List<AchievementProgressSaveData>();
 
+        [Header("Minigame Data")]
+        public List<MinigameHighScoreSaveData> minigameHighScores = new List<MinigameHighScoreSaveData>();
+
         [Header("Shop Data")]
         public string lastShopResetDate = string.Empty;
         public List<ShopPurchaseSaveData> dailyShopPurchases = new List<ShopPurchaseSaveData>();
@@ -223,6 +246,7 @@ namespace EchoPets.Core
             claimedSeasonalMilestones = new List<string>();
             seasonalEventProgress = new List<SeasonalMilestoneSaveData>();
             achievements = new List<AchievementProgressSaveData>();
+            minigameHighScores = new List<MinigameHighScoreSaveData>();
             dailyShopPurchases = new List<ShopPurchaseSaveData>();
             settings = new SettingsSaveData();
         }
