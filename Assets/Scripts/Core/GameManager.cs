@@ -341,6 +341,12 @@ namespace EchoPets.Core
                 GameObject seasonalObj = new GameObject("SeasonalEventManager");
                 seasonalObj.AddComponent<SeasonalEventManager>();
             }
+
+            if (AchievementManager.Instance == null)
+            {
+                GameObject achievementObj = new GameObject("AchievementManager");
+                achievementObj.AddComponent<AchievementManager>();
+            }
         }
 
         #endregion

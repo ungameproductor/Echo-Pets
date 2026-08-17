@@ -6,15 +6,14 @@ alwaysApply: true
 # Echo Pets — stato piano
 
 Fonte: `Assets/Plans/echo-pets-implementation-plan.md`.
-Completare gli step in ordine. Lo **step 9 è concluso**.
+Completare gli step in ordine. Gli **step 1–10 sono conclusi**.
 
-## Completati (1–9)
+## Completati (1–10)
 
-Core data/save, Game/Time/Economy, pet states, DNA, care actions, inventory, room decoration, shop, DailyRewardManager (calendario 7 giorni) e SeasonalEventManager.
+Core data/save, Game/Time/Economy, pet states, DNA, care actions, inventory, room decoration, shop, DailyRewardManager, SeasonalEventManager, AchievementManager (progressivi, nascosti, claim ricompense).
 
 ## Prossimi (in questo ordine)
 
-10. `AchievementManager` (progressivi e nascosti, claim ricompense)
 11. `MinigameManager` + minigioco Reaction Time
 12. Minigioco Memory Match
 13. Minigioco Endless Runner 2D
@@ -24,4 +23,4 @@ Core data/save, Game/Time/Economy, pet states, DNA, care actions, inventory, roo
 17. `TutorialManager` (onboarding a spotlight)
 18. Verifica end-to-end, compile check, test integrazione
 
-Quando l’utente chiede di continuare il progetto, partire dallo **step 10** se non indica altrimenti.
+Quando l’utente chiede di continuare il progetto, partire dallo **step 11** se non indica altrimenti.

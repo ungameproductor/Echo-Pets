@@ -65,15 +65,17 @@ namespace EchoPets.Core
         public string achievementID;
         public float currentProgress;
         public bool isUnlocked;
+        public bool isRewardClaimed;
         public string unlockedTimestampUtc;
 
         public AchievementProgressSaveData() { }
 
-        public AchievementProgressSaveData(string id, float progress, bool unlocked)
+        public AchievementProgressSaveData(string id, float progress, bool unlocked, bool rewardClaimed = false)
         {
             this.achievementID = id;
             this.currentProgress = progress;
             this.isUnlocked = unlocked;
+            this.isRewardClaimed = rewardClaimed;
             this.unlockedTimestampUtc = unlocked ? DateTime.UtcNow.ToString("o") : string.Empty;
         }
     }
@@ -181,6 +183,7 @@ namespace EchoPets.Core
 
         [Header("Daily Rewards & Events")]
         public int loginStreak = 0;
+        public int consecutiveLoginDays = 0;
         public string lastLoginClaimTimestampUtc = string.Empty;
         public string activeSeasonalEventID = string.Empty;
         public List<string> claimedSeasonalMilestones = new List<string>();

@@ -205,8 +205,9 @@ namespace EchoPets.Events
                 }
                 else if (daysDiff > 1)
                 {
-                    // Missed one or more days -> reset streak!
+                    // Missed one or more days -> reset calendar streak and consecutive login days.
                     data.loginStreak = 0;
+                    data.consecutiveLoginDays = 0;
                     OnStreakReset?.Invoke();
                     OnClaimStatusChanged?.Invoke(true);
                     Debug.Log($"[DailyRewardManager] Login streak reset due to missed days (Days elapsed: {daysDiff}).");
@@ -279,6 +280,15 @@ namespace EchoPets.Events
         }
 
         /// <summary>
+        /// Consecutive calendar days claimed, independent of the 7-day reward wrap.
+        /// </summary>
+        public int GetConsecutiveLoginDays()
+        {
+            SaveData data = GetSaveData();
+            return data != null ? Mathf.Max(0, data.consecutiveLoginDays) : 0;
+        }
+
+        /// <summary>
         /// Attempts to claim today's daily login reward.
         /// Grants coins, gems, and items, updates streak tracking, and persists save state.
         /// </summary>
@@ -331,6 +341,7 @@ namespace EchoPets.Events
 
             // 4. Update Save Data
             data.loginStreak = claimDay;
+            data.consecutiveLoginDays = Mathf.Max(0, data.consecutiveLoginDays) + 1;
             data.lastLoginClaimTimestampUtc = DateTime.UtcNow.ToString("o");
 
             // 5. Fire Events & Save
@@ -366,6 +377,7 @@ namespace EchoPets.Events
             if (data != null)
             {
                 data.loginStreak = 0;
+                data.consecutiveLoginDays = 0;
                 data.lastLoginClaimTimestampUtc = string.Empty;
             }
             OnStreakReset?.Invoke();
