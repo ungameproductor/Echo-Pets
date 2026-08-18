@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using EchoPets.Core;
 using EchoPets.Pet;
 using EchoPets.Audio;
+using EchoPets.Inventory;
 using EchoPets.Settings;
 using EchoPets.Tutorial;
 
