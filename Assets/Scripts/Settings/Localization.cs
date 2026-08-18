@@ -170,6 +170,13 @@ namespace EchoPets.Settings
             return key;
         }
 
+        public static bool HasKey(string key)
+        {
+            return !string.IsNullOrEmpty(key) && Table.ContainsKey(key);
+        }
+
+        public static IEnumerable<string> Keys => Table.Keys;
+
         public static string Format(string key, params object[] args)
         {
             return string.Format(Get(key), args);

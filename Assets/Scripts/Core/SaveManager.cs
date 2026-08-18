@@ -47,6 +47,13 @@ namespace EchoPets.Core
         private string _saveFolderPath;
         private string _mainSavePath;
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// Editor-only folder so verification tests never touch the player's real save.
+        /// </summary>
+        public static string EditorSaveFolderOverride { get; set; }
+#endif
+
         /// <summary>
         /// Currently loaded SaveData object.
         /// </summary>
@@ -76,7 +83,7 @@ namespace EchoPets.Core
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
-            _saveFolderPath = Application.persistentDataPath;
+            _saveFolderPath = ResolveSaveFolder();
             _mainSavePath = Path.Combine(_saveFolderPath, MainSaveFileName);
         }
 
@@ -199,7 +206,10 @@ namespace EchoPets.Core
                     {
                         Debug.LogWarning($"[SaveManager] Recovered save data from backup #{i}: {backupPath}");
                         _currentSaveData = backupData;
-                        // Restore recovered save as main save
+                        if (File.Exists(_mainSavePath))
+                        {
+                            File.Delete(_mainSavePath);
+                        }
                         SaveGame(backupData);
                         return backupData;
                     }
@@ -305,7 +315,7 @@ namespace EchoPets.Core
         {
             if (string.IsNullOrEmpty(_saveFolderPath))
             {
-                _saveFolderPath = Application.persistentDataPath;
+                _saveFolderPath = ResolveSaveFolder();
             }
             return Path.Combine(_saveFolderPath, $"savegame_backup_{index}{BackupExtension}");
         }
@@ -364,25 +374,24 @@ namespace EchoPets.Core
         public float GetOfflineElapsedTimeSeconds(SaveData saveData, float maxHoursCap = DefaultMaxOfflineHoursCap)
         {
             if (saveData == null) return 0f;
+            return CalculateOfflineElapsedSeconds(saveData.GetLastSavedDateTime(), DateTime.UtcNow, maxHoursCap);
+        }
 
-            DateTime lastSavedTime = saveData.GetLastSavedDateTime();
-            DateTime currentTime = DateTime.UtcNow;
-
-            TimeSpan elapsed = currentTime - lastSavedTime;
-
-            // Handle system clock rollbacks or invalid negative time
+        /// <summary>
+        /// Pure elapsed-time clamp used by load and by verification (clock rollback -> 0, over-cap -> max).
+        /// </summary>
+        public static float CalculateOfflineElapsedSeconds(DateTime lastSavedUtc, DateTime nowUtc, float maxHoursCap = DefaultMaxOfflineHoursCap)
+        {
+            TimeSpan elapsed = nowUtc - lastSavedUtc;
             if (elapsed.TotalSeconds < 0)
             {
-                Debug.LogWarning("[SaveManager] System clock rollback detected. Clamping offline elapsed time to 0.");
                 return 0f;
             }
 
-            double maxCapSeconds = maxHoursCap * 3600.0;
+            double maxCapSeconds = Mathf.Max(0f, maxHoursCap) * 3600.0;
             double actualSeconds = elapsed.TotalSeconds;
-
             if (actualSeconds > maxCapSeconds)
             {
-                Debug.Log($"[SaveManager] Offline elapsed time ({actualSeconds / 3600.0:F2} hrs) exceeded cap of {maxHoursCap} hrs. Clamping.");
                 actualSeconds = maxCapSeconds;
             }
 
@@ -420,11 +429,22 @@ namespace EchoPets.Core
             }
         }
 
+        private static string ResolveSaveFolder()
+        {
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(EditorSaveFolderOverride))
+            {
+                return EditorSaveFolderOverride;
+            }
+#endif
+            return Application.persistentDataPath;
+        }
+
         private void EnsureDirectoryExists()
         {
             if (string.IsNullOrEmpty(_saveFolderPath))
             {
-                _saveFolderPath = Application.persistentDataPath;
+                _saveFolderPath = ResolveSaveFolder();
                 _mainSavePath = Path.Combine(_saveFolderPath, MainSaveFileName);
             }
 

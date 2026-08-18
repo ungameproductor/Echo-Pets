@@ -338,23 +338,16 @@ namespace EchoPets.Core
         {
             if (data == null || data.petStats == null || offlineSeconds <= 0f) return;
 
-            float offlineHours = offlineSeconds / 3600f;
-
-            // Stats decay per hour offline (mild rate)
-            float hungerDecay = offlineHours * 5.0f;  // 5% hunger per hour
-            float energyDecay = offlineHours * 3.0f;  // 5% energy per hour
-            float hygieneDecay = offlineHours * 4.0f; // 4% hygiene per hour
-            float boredomIncrease = offlineHours * 6.0f; // 6% boredom per hour
-
             PetStats stats = data.petStats;
-            stats.Hunger -= hungerDecay;
-            stats.Energy -= energyDecay;
-            stats.Hygiene -= hygieneDecay;
-            stats.Boredom += boredomIncrease;
+            float hungerBefore = stats.Hunger;
+            float energyBefore = stats.Energy;
+            float hygieneBefore = stats.Hygiene;
+            float boredomBefore = stats.Boredom;
 
-            stats.ClampAll();
+            OfflineProgression.Apply(stats, offlineSeconds);
 
-            Debug.Log($"[GameManager] Offline decay applied ({offlineHours:F2} hrs): Hunger -{hungerDecay:F1}, Energy -{energyDecay:F1}, Hygiene -{hygieneDecay:F1}, Boredom +{boredomIncrease:F1}");
+            float hours = offlineSeconds / 3600f;
+            Debug.Log($"[GameManager] Offline decay applied ({hours:F2} hrs): Hunger {hungerBefore:F1}->{stats.Hunger:F1}, Energy {energyBefore:F1}->{stats.Energy:F1}, Hygiene {hygieneBefore:F1}->{stats.Hygiene:F1}, Boredom {boredomBefore:F1}->{stats.Boredom:F1}");
         }
 
         #endregion

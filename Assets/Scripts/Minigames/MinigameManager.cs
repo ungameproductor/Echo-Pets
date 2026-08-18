@@ -284,9 +284,9 @@ namespace EchoPets.Minigames
                     break;
             }
 
-            int maxCoins = 12 * clamped + 8;
+            int maxCoins = MinigamePayout.MaxCoins(clamped);
             int minCoins = Mathf.Max(1, Mathf.RoundToInt(maxCoins * 0.4f));
-            float maxXP = 10f * clamped + 6f;
+            float maxXP = MinigamePayout.MaxXp(clamped);
             float minXP = maxXP * 0.4f;
 
             return new MinigameRewardPreview
@@ -297,7 +297,7 @@ namespace EchoPets.Minigames
                 maxXP = maxXP,
                 scoreThreshold = threshold,
                 currentHighScore = GetHighScore(type, clamped),
-                fullBoosts = BuildStatBoosts(clamped, true)
+                fullBoosts = MinigamePayout.StatBoosts(clamped, true)
             };
         }
 
@@ -458,35 +458,18 @@ namespace EchoPets.Minigames
 
             if (result.abandoned)
             {
-                result.coinsEarned = 0;
-                result.xpEarned = 0f;
-                result.statBoosts = default;
-                result.isNewRecord = false;
-                result.highScore = GetHighScoreByID(result.minigameID, result.difficulty);
-                result.message = "You left the game. No rewards this time.";
+                MinigamePayout.ApplyToResult(result, GetHighScoreByID(result.minigameID, result.difficulty));
                 PersistSave();
                 return;
             }
 
             int previousBest = GetHighScoreByID(result.minigameID, result.difficulty);
-            result.highScore = Mathf.Max(previousBest, result.score);
-            result.isNewRecord = result.score > previousBest;
+            MinigamePayout.ApplyToResult(result, previousBest);
 
             if (result.isNewRecord)
             {
                 SaveHighScore(result.minigameID, result.difficulty, result.score);
             }
-
-            float payoutScale = result.passedThreshold ? 1f : 0.4f;
-            if (result.isNewRecord)
-            {
-                payoutScale *= 1.25f;
-            }
-
-            int maxCoins = 12 * result.difficulty + 8;
-            result.coinsEarned = Mathf.Max(1, Mathf.RoundToInt(maxCoins * payoutScale));
-            result.xpEarned = (10f * result.difficulty + 6f) * payoutScale;
-            result.statBoosts = BuildStatBoosts(result.difficulty, result.passedThreshold);
 
             if (EconomyManager.Instance != null && result.coinsEarned > 0)
             {
@@ -531,16 +514,6 @@ namespace EchoPets.Minigames
             }
 
             PersistSave();
-        }
-
-        private static StatModifiers BuildStatBoosts(int difficulty, bool fullPayout)
-        {
-            float scale = fullPayout ? 1f : 0.5f;
-            return new StatModifiers(
-                energy: (-4f - difficulty) * scale,
-                happiness: (6f + difficulty * 2f) * scale,
-                boredom: (-12f - difficulty * 3f) * scale
-            );
         }
 
         private int GetHighScoreByID(string minigameID, int difficulty)

@@ -52,30 +52,25 @@ namespace EchoPets.Pet
         private static readonly string[] FoodPool = new string[]
         {
             "food_berry",
+            "food_kibble",
             "food_cake",
-            "food_fish",
-            "food_leaf_crunch",
-            "food_fire_pepper",
             "food_golden_apple",
-            "food_milk",
-            "food_cookie",
-            "food_honey_comb",
-            "food_star_fruit"
+            "food_blossom_cake",
+            "food_popsicle",
+            "food_pumpkin_treat",
+            "food_hot_cocoa"
         };
 
         private static readonly string[] ToyPool = new string[]
         {
             "toy_ball",
-            "toy_bell",
             "toy_plushie",
-            "toy_wand",
             "toy_laser",
-            "toy_puzzle",
-            "toy_yarn",
-            "toy_feather",
-            "toy_drum",
-            "toy_music_box"
+            "toy_musicbox"
         };
+
+        public static IReadOnlyList<string> CatalogFavoriteFoodIds => FoodPool;
+        public static IReadOnlyList<string> CatalogFavoriteToyIds => ToyPool;
 
         private static readonly string[] PersonalityPool = new string[]
         {
