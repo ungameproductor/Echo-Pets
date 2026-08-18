@@ -9,6 +9,7 @@ using EchoPets.Core;
 using EchoPets.Events;
 using EchoPets.Pet;
 using EchoPets.Settings;
+using EchoPets.Tutorial;
 
 namespace EchoPets.UI
 {
@@ -166,6 +167,16 @@ namespace EchoPets.UI
             _windows.Remove(id);
         }
 
+        public OverlayWindowView GetOverlay(UIWindowId id)
+        {
+            if (_windows.TryGetValue(id, out WindowView view))
+            {
+                return view as OverlayWindowView;
+            }
+
+            return null;
+        }
+
         public bool IsWindowOpen(UIWindowId id)
         {
             return _openStack.Contains(id);
@@ -182,6 +193,14 @@ namespace EchoPets.UI
             {
                 ShowToast($"{id} opens in the next UI pass.");
                 OnWindowOpened?.Invoke(id);
+                return false;
+            }
+
+            if (TutorialManager.Instance != null &&
+                TutorialManager.Instance.IsRunning &&
+                !TutorialManager.Instance.AllowsWindow(id))
+            {
+                ShowToast(Localization.Get("tutorial.blocked"));
                 return false;
             }
 

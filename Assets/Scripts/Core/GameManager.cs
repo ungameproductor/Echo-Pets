@@ -8,6 +8,7 @@ using EchoPets.Inventory;
 using EchoPets.Minigames;
 using EchoPets.Settings;
 using EchoPets.Shop;
+using EchoPets.Tutorial;
 using EchoPets.UI;
 
 namespace EchoPets.Core
@@ -454,6 +455,12 @@ namespace EchoPets.Core
             {
                 GameObject uiObj = new GameObject("UIManager");
                 uiObj.AddComponent<UIManager>();
+            }
+
+            if (TutorialManager.Instance == null)
+            {
+                GameObject tutorialObj = new GameObject("TutorialManager");
+                tutorialObj.AddComponent<TutorialManager>();
             }
         }
 

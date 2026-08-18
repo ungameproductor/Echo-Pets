@@ -13,6 +13,8 @@ namespace EchoPets.UI
         protected Text TitleLabel { get; private set; }
         protected Canvas WindowCanvas { get; private set; }
 
+        public RectTransform CardRect => _cardImage != null ? _cardImage.rectTransform : transform as RectTransform;
+
         private Text _closeLabel;
         private Image _cardImage;
         private Image _headerImage;

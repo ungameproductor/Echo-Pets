@@ -7,6 +7,7 @@ using EchoPets.Core;
 using EchoPets.Pet;
 using EchoPets.Audio;
 using EchoPets.Settings;
+using EchoPets.Tutorial;
 
 namespace EchoPets.UI
 {
@@ -18,6 +19,8 @@ namespace EchoPets.UI
     public class HUDController : MonoBehaviour
     {
         public static HUDController Instance { get; private set; }
+
+        public static event Action OnHudReady;
 
         [Header("Optional Scene Bindings")]
         [SerializeField] private Canvas _canvas;
@@ -36,6 +39,8 @@ namespace EchoPets.UI
         private readonly Dictionary<string, StatBarWidgets> _statBars = new Dictionary<string, StatBarWidgets>();
         private readonly List<CareButtonWidgets> _careButtons = new List<CareButtonWidgets>();
         private readonly List<(Text text, string key)> _navLabels = new List<(Text, string)>();
+        private readonly Dictionary<UIWindowId, RectTransform> _navRects = new Dictionary<UIWindowId, RectTransform>();
+        private Image _headerImage;
         private CareActionType? _hoveredAction;
         private CareActionType _holdAction;
         private float _holdStart = -1f;
@@ -84,6 +89,10 @@ namespace EchoPets.UI
             {
                 BuildRuntimeHud();
             }
+            else
+            {
+                OnHudReady?.Invoke();
+            }
         }
 
         private void Update()
@@ -128,6 +137,30 @@ namespace EchoPets.UI
         public void ShowActionPreview(CareActionType action)
         {
             _hoveredAction = action;
+        }
+
+        public bool IsReady => _canvas != null;
+
+        public RectTransform HeaderRect => _headerImage != null ? _headerImage.rectTransform : _petNameText != null ? _petNameText.rectTransform : null;
+
+        public RectTransform StatBarRect => _statBarRoot;
+
+        public RectTransform GetCareButtonRect(CareActionType action)
+        {
+            for (int i = 0; i < _careButtons.Count; i++)
+            {
+                if (_careButtons[i].action == action && _careButtons[i].button != null)
+                {
+                    return _careButtons[i].button.transform as RectTransform;
+                }
+            }
+
+            return null;
+        }
+
+        public RectTransform GetNavButtonRect(UIWindowId id)
+        {
+            return _navRects.TryGetValue(id, out RectTransform rect) ? rect : null;
         }
 
         #endregion
@@ -346,7 +379,9 @@ namespace EchoPets.UI
 
             Image rootBg = CreatePanel(canvasGo.transform, "SafeArea", Vector2.zero, Vector2.one, new Color(1f, 1f, 1f, 0f));
 
-            RectTransform header = CreatePanel(rootBg.transform, "Header", new Vector2(0f, 0.9f), Vector2.one, new Color(1f, 0.95f, 0.9f, 0.92f)).rectTransform;
+            Image headerPanel = CreatePanel(rootBg.transform, "Header", new Vector2(0f, 0.9f), Vector2.one, new Color(1f, 0.95f, 0.9f, 0.92f));
+            _headerImage = headerPanel;
+            RectTransform header = headerPanel.rectTransform;
             _petNameText = CreateText(header, "PetName", "Echo", 28, TextAnchor.MiddleLeft, new Vector2(0.02f, 0f), new Vector2(0.28f, 1f));
             _rarityText = CreateText(header, "Rarity", "Common", 20, TextAnchor.MiddleLeft, new Vector2(0.28f, 0f), new Vector2(0.42f, 1f));
             _stateText = CreateText(header, "State", "Idle", 20, TextAnchor.MiddleLeft, new Vector2(0.42f, 0f), new Vector2(0.55f, 1f));
@@ -385,6 +420,7 @@ namespace EchoPets.UI
             CreateNavButton("hud.nav.social", UIWindowId.Social, 5);
             CreateNavButton("hud.nav.profile", UIWindowId.Profile, 6);
             CreateNavButton("hud.nav.settings", UIWindowId.Settings, 7);
+            OnHudReady?.Invoke();
         }
 
         private void CreateStatBar(string id, string label, int slot)
@@ -467,6 +503,7 @@ namespace EchoPets.UI
             button.colors = SettingsManager.ApplyFocus(button.colors);
             Text label = CreateText(rt, "Label", Localization.Get(locKey), 16, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
             _navLabels.Add((label, locKey));
+            _navRects[windowId] = rt;
             UIWindowId captured = windowId;
             button.onClick.AddListener(() =>
             {
@@ -498,6 +535,12 @@ namespace EchoPets.UI
             if (CareActionHandler.Instance == null)
             {
                 UIManager.Instance?.ShowToast("Care system is not ready.");
+                return;
+            }
+
+            if (TutorialManager.Instance != null && TutorialManager.Instance.IsRunning && !TutorialManager.Instance.AllowsCare(action))
+            {
+                UIManager.Instance?.ShowToast(Localization.Get("tutorial.blocked"));
                 return;
             }
 

@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using EchoPets.Audio;
 using EchoPets.Core;
 using EchoPets.Settings;
+using EchoPets.Tutorial;
 
 namespace EchoPets.UI
 {
@@ -172,7 +173,8 @@ namespace EchoPets.UI
         {
             if (SaveManager.Instance == null)
             {
-                UITheme.Label(_content, "None", Localization.Get("settings.backup.none"), 18, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
+                UITheme.Label(_content, "None", Localization.Get("settings.backup.none"), 18, TextAnchor.MiddleCenter, new Vector2(0.06f, 0.4f), new Vector2(0.94f, 0.7f), UITheme.InkMuted);
+                CreateSaveAndReplay(0.08f);
                 return;
             }
 
@@ -180,7 +182,7 @@ namespace EchoPets.UI
             if (paths == null || paths.Count == 0)
             {
                 UITheme.Label(_content, "None", Localization.Get("settings.backup.none"), 18, TextAnchor.MiddleCenter, new Vector2(0.06f, 0.4f), new Vector2(0.94f, 0.7f), UITheme.InkMuted);
-                CreateSaveButton(0.08f);
+                CreateSaveAndReplay(0.08f);
                 return;
             }
 
@@ -199,7 +201,7 @@ namespace EchoPets.UI
                 button.onClick.AddListener(() => RestoreBackup(captured));
             }
 
-            CreateSaveButton(0.04f);
+            CreateSaveAndReplay(0.04f);
         }
 
         private void CreateLanguageButton(GameLanguage language, string key, float y)
@@ -261,6 +263,20 @@ namespace EchoPets.UI
         {
             Button save = UITheme.ButtonAt(_content, "Save", Localization.Get("ui.save"), new Vector2(0.28f, y), new Vector2(0.72f, y + 0.10f), UITheme.ButtonGood, 18);
             save.onClick.AddListener(Persist);
+        }
+
+        private void CreateSaveAndReplay(float y)
+        {
+            Button replay = UITheme.ButtonAt(_content, "ReplayTut", Localization.Get("tutorial.replay"), new Vector2(0.06f, y), new Vector2(0.48f, y + 0.10f), UITheme.ButtonAlt, 16);
+            replay.onClick.AddListener(ReplayTutorial);
+            Button save = UITheme.ButtonAt(_content, "Save", Localization.Get("ui.save"), new Vector2(0.52f, y), new Vector2(0.94f, y + 0.10f), UITheme.ButtonGood, 16);
+            save.onClick.AddListener(Persist);
+        }
+
+        private static void ReplayTutorial()
+        {
+            UIManager.Instance?.CloseWindow(UIWindowId.Settings);
+            TutorialManager.Instance?.Replay();
         }
 
         private void CycleFps(int delta)

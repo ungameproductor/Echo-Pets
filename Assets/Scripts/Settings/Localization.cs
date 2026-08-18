@@ -118,6 +118,29 @@ namespace EchoPets.Settings
 
             Add("care.confirm_title", "Care action", "Azione di cura", "Cuidado", "Soin");
             Add("care.confirm_body", "Use {0} now?", "Usare {0} adesso?", "¿Usar {0} ahora?", "Utiliser {0} maintenant ?");
+
+            Add("tutorial.next", "Next", "Avanti", "Siguiente", "Suivant");
+            Add("tutorial.skip", "Skip", "Salta", "Omitir", "Passer");
+            Add("tutorial.done", "Got it", "Capito", "Entendido", "Compris");
+            Add("tutorial.blocked", "Follow the glowing hint first.", "Prima segui il riquadro luminoso.", "Sigue primero el recuadro brillante.", "Suis d'abord le halo lumineux.");
+            Add("tutorial.replay", "Replay tutorial", "Rivedi il tutorial", "Repetir tutorial", "Revoir le tutoriel");
+            Add("tutorial.complete.toast", "You're ready to care for your pet.", "Sei pronto a prenderti cura del tuo pet.", "Ya puedes cuidar a tu mascota.", "Tu es prêt à choyer ton compagnon.");
+            Add("tutorial.welcome.title", "Welcome home", "Benvenuto a casa", "Bienvenido a casa", "Bienvenue chez toi");
+            Add("tutorial.welcome.body", "This is your pet's room. Name, rarity, time and coins live up here.", "Questa è la stanza del pet. Nome, rarità, ora e monete stanno qui sopra.", "Esta es la habitación. Nombre, rareza, hora y monedas están arriba.", "Voici la chambre. Nom, rareté, heure et pièces sont en haut.");
+            Add("tutorial.stats.title", "Keep an eye on needs", "Tieni d'occhio i bisogni", "Mira las necesidades", "Surveille les besoins");
+            Add("tutorial.stats.body", "These bars show hunger, energy, mood, hygiene, boredom and health.", "Queste barre mostrano fame, energia, umore, igiene, noia e salute.", "Estas barras muestran hambre, energía, ánimo, higiene, aburrimiento y salud.", "Ces barres montrent faim, énergie, humeur, hygiène, ennui et santé.");
+            Add("tutorial.feed.title", "Time to feed", "Ora di mangiare", "Hora de comer", "L'heure de manger");
+            Add("tutorial.feed.body", "Tap Feed. Hover first to preview how stats will change.", "Tocca Nutri. Passa sopra per vedere l'anteprima delle stat.", "Toca Alimentar. Pasa el cursor para ver el cambio de stats.", "Appuie sur Nourrir. Survole pour voir l'aperçu des stats.");
+            Add("tutorial.inventory.title", "Your bag", "La tua borsa", "Tu bolsa", "Ton sac");
+            Add("tutorial.inventory.body", "Open Inventory to use food, toys and equipment.", "Apri Inventario per usare cibo, giochi e accessori.", "Abre Inventario para usar comida, juguetes y equipo.", "Ouvre Inventaire pour nourriture, jouets et équipement.");
+            Add("tutorial.inventory.window.title", "Use what you have", "Usa quello che hai", "Usa lo que tienes", "Utilise ce que tu as");
+            Add("tutorial.inventory.window.body", "Select an item, then Use, Equip or Sell. Continue when you're ready.", "Scegli un oggetto, poi Usa, Equipaggia o Vendi. Poi vai avanti.", "Elige un objeto y Usa, Equipa o Vende. Luego sigue.", "Choisis un objet, puis Utiliser, Équiper ou Vendre.");
+            Add("tutorial.shop.title", "The shop", "Il negozio", "La tienda", "La boutique");
+            Add("tutorial.shop.body", "Open Shop to spend coins and gems on supplies.", "Apri Negozio per spendere monete e gemme.", "Abre Tienda para gastar monedas y gemas.", "Ouvre Boutique pour dépenser pièces et gemmes.");
+            Add("tutorial.shop.window.title", "Stock up", "Fai scorta", "Abastécete", "Fais le plein");
+            Add("tutorial.shop.window.body", "Browse categories and buy what you need. That's the daily loop.", "Sfoglia le categorie e compra. Questo è il ritmo di ogni giorno.", "Mira las categorías y compra. Ese es el bucle diario.", "Parcours les catégories et achète. Voilà la boucle du jour.");
+            Add("tutorial.complete.title", "All set", "Tutto pronto", "Listo", "C'est parti");
+            Add("tutorial.complete.body", "Care, decorate, play and come back tomorrow.", "Cura, arreda, gioca e torna domani.", "Cuida, decora, juega y vuelve mañana.", "Soigne, décore, joue et reviens demain.");
         }
 
         public static void SetLanguage(GameLanguage language)
